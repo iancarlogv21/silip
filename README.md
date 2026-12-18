@@ -1,15 +1,15 @@
 # silip
 
-[![npm](https://img.shields.io/npm/v/silip?color=18181b)](https://www.npmjs.com/package/silip)
+[![npm](https://img.shields.io/npm/v/silip-preview?color=18181b)](https://www.npmjs.com/package/silip-preview)
 [![license](https://img.shields.io/badge/license-MIT-18181b)](LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-0-18181b)](package.json)
 
 **Free link previews for your app.** Give it a link and get back its title, description, image, favicon and site name, ready to show as a card in a chat, feed, comment or bookmark list.
 
-It does what paid link preview services do, on your own server: no API key, no monthly bill and no dependencies. Use it as a Node package, or deploy it as your own preview API in a few minutes.
+It does what paid link preview services do, on your own server: no API key, no monthly bill and no dependencies. Use it as a Node package (published on npm as `silip-preview`), or deploy it as your own preview API in a few minutes.
 
 ```js
-import { preview } from "silip";
+import { preview } from "silip-preview";
 
 const card = await preview("github.com");
 ```
@@ -45,11 +45,11 @@ const card = await preview("github.com");
 ## Install
 
 ```sh
-npm install silip
+npm install silip-preview
 ```
 
 ```js
-import { preview } from "silip";
+import { preview } from "silip-preview";
 
 const card = await preview("https://en.wikipedia.org/wiki/Philippines");
 card.title;       // "Philippines - Wikipedia"
