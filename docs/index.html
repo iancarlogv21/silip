@@ -109,6 +109,13 @@
   .grid b { font-size: 15px; font-weight: 600; }
   .grid p { margin-top: 4px; font-size: 13.5px; color: var(--t3); }
   .langs { margin-top: 18px; }
+  .langs .tabs { flex-wrap: wrap; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+  .steps div { border: 1px solid var(--ln); border-radius: 14px; background: var(--card); padding: 14px 16px; }
+  .steps span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .steps b { font-size: 15px; font-weight: 600; }
+  .steps p { margin-top: 4px; font-size: 13.5px; color: var(--t3); }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
   .langs .tabs { margin-bottom: -6px; }
   pre { margin-top: 18px; padding: 18px 20px; border-radius: 14px; background: var(--l2); border: 1px solid var(--ln); overflow-x: auto; font-size: 13.5px; line-height: 1.7; }
   pre .c { color: var(--t3); }
@@ -160,12 +167,24 @@
 
   <p class="note">These are real answers silip gave for each link, saved when this page was built. A preview has to be fetched by a server, because browsers can't read other sites' pages, so this page can't preview new links. Install it to preview any link from your own app.</p>
 
+  <section>
+    <h2>What is a link preview?</h2>
+    <p class="lead">When you paste a link in Messenger, Discord or Slack, a card appears with the page's picture, title and summary, so people know what it is before they open it. silip gives your app the details for that card.</p>
+    <div class="steps">
+      <div><span>1</span><b>Someone sends a link</b><p>In your chat, comment box, feed or form</p></div>
+      <div><span>2</span><b>Your server asks silip</b><p>It reads the page and returns the title, picture and icon</p></div>
+      <div><span>3</span><b>Your app shows the card</b><p>Like the one above, under the link</p></div>
+    </div>
+  </section>
+
   <section id="docs">
     <h2>Use it in your app</h2>
-    <p class="lead">Call it on your server with Node, or deploy your own copy of the preview API and call it from any language.</p>
+    <p class="lead">Install it, add one small route on your server, and show the card. It runs on your own server, so there is no key, no quota and no bill.</p>
     <div class="langs">
       <div class="tabs" id="langTabs">
-        <button type="button" aria-pressed="true" data-lang="node">Node</button>
+        <button type="button" aria-pressed="true" data-lang="node">Next.js</button>
+        <button type="button" aria-pressed="false" data-lang="express">Express</button>
+        <button type="button" aria-pressed="false" data-lang="show">Show the card</button>
         <button type="button" aria-pressed="false" data-lang="js">Your API</button>
         <button type="button" aria-pressed="false" data-lang="curl">curl</button>
         <button type="button" aria-pressed="false" data-lang="py">Python</button>
@@ -227,14 +246,39 @@ $("copyEndpoint").addEventListener("click", async (e) => {
 
 const api = "https://your-app.example/api/preview";
 const samples = {
-  node: `<span class="c">// npm install silip-preview</span>
+  node: `<span class="c">// 1. npm install silip-preview</span>
+<span class="c">// 2. app/api/preview/route.js</span>
 import { preview } from "silip-preview";
 
-const card = await preview("github.com");
+export async function GET(request) {
+  const link = new URL(request.url).searchParams.get("url");
+  try {
+    return Response.json(await preview(link));
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 400 });
+  }
+}`,
+  express: `<span class="c">// npm install silip-preview</span>
+import express from "express";
+import { preview } from "silip-preview";
+
+const app = express();
+app.get("/api/preview", async (req, res) => {
+  try {
+    res.json(await preview(String(req.query.url)));
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});`,
+  show: `<span class="c">// 3. in your app, when someone sends a link</span>
+const card = await fetch("/api/preview?url=" + encodeURIComponent(link))
+  .then((r) => r.json());
+
 card.title;        <span class="c">// the page's title</span>
-card.image?.url;   <span class="c">// the share image</span>
-card.favicon;      <span class="c">// the site's icon</span>`,
-  js: `<span class="c">// after deploying your own copy (see the README)</span>
+card.description;  <span class="c">// its summary</span>
+card.image?.url;   <span class="c">// the picture for the card</span>
+card.favicon;      <span class="c">// the site's small icon</span>`,
+  js: `<span class="c">// no Node backend? deploy your own copy of the API (see the README)</span>
 const res = await fetch("${api}?url=" + encodeURIComponent(link));
 const card = await res.json();`,
   curl: `curl "${api}?url=github.com"`,
