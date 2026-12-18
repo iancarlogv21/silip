@@ -1,0 +1,60 @@
+{
+  "name": "silip",
+  "version": "0.1.0",
+  "description": "Free link preview API: give it a link, get back the title, description, image, favicon and site name. Use the hosted API from any language, or run it yourself in Node. No API key, no dependencies.",
+  "keywords": [
+    "link-preview",
+    "url-preview",
+    "open-graph",
+    "og",
+    "metadata",
+    "unfurl",
+    "scraper",
+    "twitter-card",
+    "favicon",
+    "api"
+  ],
+  "license": "MIT",
+  "author": "Ian Carlo Ventura",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iancarlogv21/silip.git"
+  },
+  "homepage": "https://github.com/iancarlogv21/silip#readme",
+  "bugs": "https://github.com/iancarlogv21/silip/issues",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
