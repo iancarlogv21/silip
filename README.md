@@ -6,6 +6,12 @@
 
 **Free link previews for your app.** Give it a link and get back its title, description, image, favicon and site name, ready to show as a card in a chat, feed, comment or bookmark list.
 
+### What is a link preview?
+
+When you paste a link in Messenger, Discord or Slack, a small card appears under it with the page's picture, title and summary, so people know what the link is before they open it. Links with a card get opened more and look more trustworthy than bare text.
+
+To show that card, your app needs those details from the linked page. silip fetches the page on your server and hands them back, already cleaned up.
+
 It does what paid link preview services do, on your own server: no API key, no monthly bill and no dependencies. Use it as a Node package (published on npm as `silip-preview`), or deploy it as your own preview API in a few minutes.
 
 ```js
@@ -42,22 +48,59 @@ const card = await preview("github.com");
 | Admin panels and CMSs | Fills in the title and image when an editor pastes a link |
 | Newsletters | Builds link previews for each story in an issue |
 
-## Install
+## Add it to your app
+
+**1. Install it in your project**
 
 ```sh
 npm install silip-preview
 ```
 
+**2. Add a small route on your server.** silip has to run on the server, because browsers aren't allowed to read other sites' pages. With Next.js, in `app/api/preview/route.js`:
+
 ```js
 import { preview } from "silip-preview";
 
-const card = await preview("https://en.wikipedia.org/wiki/Philippines");
-card.title;       // "Philippines - Wikipedia"
-card.image?.url;  // the share image
-card.favicon;     // the site's icon
+export async function GET(request) {
+  const link = new URL(request.url).searchParams.get("url");
+  try {
+    return Response.json(await preview(link));
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 400 });
+  }
+}
 ```
 
-It needs Node 18 or newer, and runs on the server: browsers can't read other sites' pages, so a preview always has to be fetched by a server.
+With Express:
+
+```js
+import express from "express";
+import { preview } from "silip-preview";
+
+const app = express();
+app.get("/api/preview", async (req, res) => {
+  try {
+    res.json(await preview(String(req.query.url)));
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+```
+
+**3. Show the card in your app** when someone sends or pastes a link:
+
+```js
+const card = await fetch("/api/preview?url=" + encodeURIComponent(link)).then((r) => r.json());
+
+card.title;        // "Philippines - Wikipedia"
+card.description;  // "The Philippines, officially the Republic of the Philippines, is..."
+card.image?.url;   // the picture for the card
+card.favicon;      // the site's small icon
+```
+
+That's all: the preview runs on your own server, so there is no key, no quota and no bill. It needs Node 18 or newer, and works with Next.js, Express, Nuxt, SvelteKit, Remix, Hono and any other Node server.
+
+If your backend isn't JavaScript (PHP, Python, Go), deploy your own copy of the preview API below and call it from there.
 
 ## Run your own preview API
 
