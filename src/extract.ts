@@ -137,7 +137,11 @@ function jsonLd(head: string, html: string) {
 function firstParagraph(html: string): string | null {
   const body = html.slice(0, 400_000).replace(/<(script|style|noscript|template|svg)[^>]*>[\s\S]*?<\/\1>/gi, "");
   for (const m of body.matchAll(/<p[\s>][\s\S]*?<\/p>/gi)) {
-    const text = clean(m[0].replace(/<[^>]+>/g, " ").replace(/\[\d+\]/g, ""), 300);
+    const plain = m[0]
+      .replace(/<sup[\s>][\s\S]*?<\/sup>/gi, "")
+      .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "")
+      .replace(/\[\s*[\w\d]{1,4}\s*\]/g, "");
+    const text = clean(plain, 300)?.replace(/\s+([,.;:!?)])/g, "$1").replace(/\(\s+/g, "(") ?? null;
     if (text && text.length >= 60) return text;
   }
   return null;

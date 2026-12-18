@@ -98,10 +98,10 @@ describe("extract", () => {
 
   it("uses the first real paragraph when there is no description", () => {
     const p = extract(
-      page("<title>x</title>", `<p>Short.</p><script>var p = "<p>no</p>"</script><p>The <b>Philippines</b> is an archipelagic country in Southeast Asia.[1] It has many islands.</p>`),
+      page("<title>x</title>", `<p>Short.</p><script>var p = "<p>no</p>"</script><p>The <b data-mw='{"a":"x > y"}'>Philippines</b>,<sup class="reference">[h]</sup> is an archipelagic country in Southeast Asia.[1] It has many islands.</p>`),
       "https://a-site.com",
     );
-    expect(p.description).toBe("The Philippines is an archipelagic country in Southeast Asia. It has many islands.");
+    expect(p.description).toBe("The Philippines, is an archipelagic country in Southeast Asia. It has many islands.");
   });
 
   it("returns nulls for an empty page", () => {
