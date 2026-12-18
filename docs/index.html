@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>silip: free link previews for your app</title>
+<meta name="description" content="See what silip returns for real links: the title, description, image, favicon and site name, as a card and as JSON. Free, no API key, no dependencies.">
+<meta property="og:title" content="silip: free link previews for your app">
+<meta property="og:description" content="Give it a link, get back its title, description, image, favicon and site name. Free, no API key, no dependencies.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#18181b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cpath d='M6 16s3.6-6 10-6 10 6 10 6-3.6 6-10 6S6 16 6 16z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdfdfd; --fg: #18181b; --t2: #52525b; --t3: #8a8a93; --ln: #e4e4e7; --l2: #f4f4f5; --card: #fff;
+    --mark: #18181b; --mark-fg: #fff; --dot: #d4d4d8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113; --fg: #ececee; --t2: #a1a1aa; --t3: #71717a; --ln: #27272a; --l2: #1c1c1f; --card: #161618;
+      --mark: #ececee; --mark-fg: #111113; --dot: #2a2a2e;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg) radial-gradient(var(--dot) 1px, transparent 1.3px) 0 0 / 22px 22px fixed;
+    color: var(--fg); font: 400 16px/1.55 "Schibsted Grotesk", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--mark); color: var(--mark-fg); }
+  a { color: inherit; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 22px 72px; }
+  code, .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  header b { font-weight: 600; letter-spacing: -.02em; }
+  header nav { display: flex; gap: 18px; font-size: 14.5px; color: var(--t2); }
+  header nav a { text-decoration: none; transition: color .2s; }
+  header nav a:hover { color: var(--fg); }
+
+  .intro { padding: 56px 0 30px; }
+  h1 { font-size: clamp(38px, 7vw, 58px); font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+  .intro p { margin-top: 18px; max-width: 580px; font-size: 18px; color: var(--t2); }
+  .endpoint {
+    display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 9px 9px 9px 16px; max-width: 100%;
+    border: 1px solid var(--ln); border-radius: 12px; background: var(--card); font-size: 14px; width: fit-content;
+  }
+  .endpoint code { overflow-x: auto; white-space: nowrap; }
+  .endpoint code::before { content: "$ "; color: var(--t3); }
+  .copy { flex: none; border: 1px solid var(--ln); background: var(--l2); border-radius: 8px; padding: 4px 10px; font-size: 13px; transition: background .2s; }
+  .copy:hover { background: var(--ln); }
+
+  .box { border: 1px solid var(--ln); border-radius: 18px; background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / .03), 0 12px 32px -18px rgb(0 0 0 / .14); overflow: hidden; }
+  form { display: flex; align-items: flex-end; gap: 12px; padding: 22px; }
+  form div { flex: 1; min-width: 0; }
+  form label { display: block; font-size: 13.5px; color: var(--t3); margin-bottom: 6px; }
+  input {
+    width: 100%; border: 0; outline: 0; background: transparent; color: var(--fg);
+    font: 400 24px/1.3 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -.01em;
+  }
+  input::placeholder { color: var(--t3); }
+  form button { flex: none; border: 0; background: var(--fg); color: var(--bg); border-radius: 10px; padding: 9px 18px; font-size: 15px; font-weight: 500; }
+  form button:disabled { opacity: .5; cursor: default; }
+
+  .pick { padding: 20px 22px 18px; }
+  .pick label { display: block; font-size: 13.5px; color: var(--t3); margin-bottom: 10px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links button { border: 1px solid var(--ln); background: var(--card); border-radius: 99px; padding: 5px 12px; font-size: 14px; color: var(--t2); transition: border-color .2s, color .2s, background .2s; }
+  .links button:hover { border-color: var(--t3); color: var(--fg); }
+  .links button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .card .pic { display: block; width: 100%; aspect-ratio: 1.91; object-fit: cover; background: var(--l2); border-bottom: 1px solid var(--ln); }
+  .result { border-top: 1px solid var(--ln); padding: 22px; min-height: 150px; }
+  .empty { color: var(--t3); }
+  .status .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 13.5px; color: var(--t3); }
+  .tabs { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--l2); }
+  .tabs button { border: 0; background: none; border-radius: 7px; padding: 3px 11px; font-size: 13px; color: var(--t3); }
+  .tabs button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+  .card { display: block; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; text-decoration: none; transition: border-color .2s; }
+  .card:hover { border-color: var(--t3); }
+  .card .txt { padding: 14px 16px 16px; }
+  .card .site { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--t3); }
+  .card .site img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
+  .card h3 { margin-top: 6px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; }
+  .card p { margin-top: 4px; font-size: 14.5px; color: var(--t2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .json { margin: 0; padding: 16px 18px; border-radius: 12px; background: var(--l2); overflow-x: auto; font-size: 13px; line-height: 1.65; }
+  .json .k { color: var(--t3); }
+  .err { display: flex; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .err i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--fg); transform: translateY(-1px); }
+  .err + p { margin-top: 4px; color: var(--t2); }
+
+  .examples { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .examples small { font-size: 13.5px; color: var(--t3); margin-right: 2px; }
+  .examples button { border: 1px solid var(--ln); background: var(--card); border-radius: 99px; padding: 5px 12px; font-size: 13.5px; color: var(--t2); transition: border-color .2s, color .2s; }
+  .examples button:hover { border-color: var(--t3); color: var(--fg); }
+
+  section { margin-top: 64px; }
+  h2 { font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
+  .lead { margin-top: 6px; color: var(--t2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 18px; }
+  .grid div { border: 1px solid var(--ln); border-radius: 14px; background: var(--card); padding: 14px 16px; }
+  .grid b { font-size: 15px; font-weight: 600; }
+  .grid p { margin-top: 4px; font-size: 13.5px; color: var(--t3); }
+  .langs { margin-top: 18px; }
+  .langs .tabs { margin-bottom: -6px; }
+  pre { margin-top: 18px; padding: 18px 20px; border-radius: 14px; background: var(--l2); border: 1px solid var(--ln); overflow-x: auto; font-size: 13.5px; line-height: 1.7; }
+  pre .c { color: var(--t3); }
+  table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--ln); vertical-align: top; }
+  th { font-weight: 500; color: var(--t3); font-size: 13.5px; }
+  td:first-child { white-space: nowrap; }
+  td code { font-size: 13.5px; }
+  td:last-child { color: var(--t2); }
+  .note { margin-top: 14px; font-size: 14px; color: var(--t3); }
+
+  footer { margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--ln); display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--t3); }
+  footer a { text-decoration: none; color: var(--t2); }
+  footer a:hover { color: var(--fg); }
+
+  @media (max-width: 560px) {
+    .intro { padding-top: 32px; }
+    .intro p { font-size: 16.5px; }
+    input { font-size: 20px; }
+    form { flex-direction: column; align-items: stretch; }
+    form button { padding: 10px; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <b>silip</b>
+    <nav>
+      <a href="https://github.com/iancarlogv21/silip">GitHub</a>
+      <a href="https://www.npmjs.com/package/silip-preview">npm</a>
+    </nav>
+  </header>
+
+  <div class="intro">
+    <h1>Turn any link into a preview card.</h1>
+    <p>Free link previews for your app. Give silip a link and get back its title, description, image, favicon and site name, ready to show as a card in a chat, feed or bookmark list. No API key, no monthly bill and no dependencies.</p>
+    <div class="endpoint"><code>npm install silip-preview</code><button class="copy" type="button" id="copyEndpoint">Copy</button></div>
+  </div>
+
+  <div class="box">
+    <div class="pick">
+      <label>Pick a link</label>
+      <div class="links" id="links"></div>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </div>
+
+  <p class="note">These are real answers silip gave for each link, saved when this page was built. A preview has to be fetched by a server, because browsers can't read other sites' pages, so this page can't preview new links. Install it to preview any link from your own app.</p>
+
+  <section id="docs">
+    <h2>Use it in your app</h2>
+    <p class="lead">Call it on your server with Node, or deploy your own copy of the preview API and call it from any language.</p>
+    <div class="langs">
+      <div class="tabs" id="langTabs">
+        <button type="button" aria-pressed="true" data-lang="node">Node</button>
+        <button type="button" aria-pressed="false" data-lang="js">Your API</button>
+        <button type="button" aria-pressed="false" data-lang="curl">curl</button>
+        <button type="button" aria-pressed="false" data-lang="py">Python</button>
+        <button type="button" aria-pressed="false" data-lang="php">PHP</button>
+      </div>
+      <pre><code id="sample"></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you get back</h2>
+    <p class="lead">Every field is always there. Anything a page doesn't have is <code>null</code>.</p>
+    <table>
+      <thead><tr><th>Field</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><code>title</code></td><td>The page's title, from its share tags first</td></tr>
+        <tr><td><code>description</code></td><td>Its summary, or its first real paragraph when it has none</td></tr>
+        <tr><td><code>image</code></td><td>The share image as <code>{ url, width, height, alt }</code></td></tr>
+        <tr><td><code>favicon</code></td><td>The sharpest icon the site offers</td></tr>
+        <tr><td><code>siteName</code></td><td>The site's name, or its domain</td></tr>
+        <tr><td><code>url</code></td><td>The page's real link, after redirects</td></tr>
+        <tr><td><code>type</code></td><td><code>website</code>, <code>article</code>, <code>video</code>, <code>image</code>, <code>pdf</code> and so on</td></tr>
+        <tr><td><code>author</code>, <code>publishedAt</code></td><td>For articles and posts</td></tr>
+        <tr><td><code>lang</code>, <code>themeColor</code>, <code>video</code></td><td>The page's language, brand color and video link</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Built to be safe</h2>
+    <div class="grid">
+      <div><b>No private addresses</b><p>Refuses local networks and cloud metadata at every redirect</p></div>
+      <div><b>Fast</b><p>Reads only the top of each page, and caches answers for a day</p></div>
+      <div><b>Any language</b><p>Decodes old character sets and zipped pages</p></div>
+      <div><b>Your own API</b><p>A ready endpoint with caching and a limit for each visitor</p></div>
+      <div><b>Clear errors</b><p>A code and a plain message when a link can't be read</p></div>
+      <div><b>Open source</b><p>MIT license, no dependencies, and you can run your own copy</p></div>
+    </div>
+    <p class="note">Some sites block every automated visitor, so they can't be previewed. Those links return an error with a plain message.</p>
+  </section>
+
+  <footer>
+    <span>MIT license, no dependencies</span>
+    <a href="https://github.com/iancarlogv21/silip#readme">Docs</a>
+    <a href="https://github.com/iancarlogv21/silip/issues">Report a problem</a>
+  </footer>
+</main>
+
+<script>
+const SAMPLES = [{"name": "GitHub", "link": "github.com", "ms": 298, "data": {"url": "https://github.com/", "title": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub", "description": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.", "siteName": "GitHub", "image": {"url": "https://images.ctfassets.net/8aevphvgewt8/76epZKB2wF998m4e4bLLXn/c505f20b00ec70b88b1be5aec42c4be4/OG_image.jpg", "alt": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity."}, "favicon": "https://github.githubassets.com/favicons/favicon.png", "type": "object", "lang": "en", "author": null, "publishedAt": null, "themeColor": "#1e2327", "video": null}}, {"name": "YouTube", "link": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "ms": 623, "data": {"url": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "title": "Me at the zoo", "description": "Microplastics are accumulating in human brains at an alarming ratehttps://www.youtube.com/watch?v=0PT5c1z3LL8“Nanoplastics and Human Health” with Matthew J C...", "siteName": "YouTube", "image": {"url": "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg?sqp=-oaymwEmCOADEOgC8quKqQMa8AEB-AG-AoAC8AGKAgwIABABGFUgWShlMA8=&rs=AOn4CLA9eLBatYv9WbkD4BbZ2Im-biSPTw", "width": 480, "height": 360}, "favicon": "https://www.youtube.com/s/desktop/42be73cb/img/favicon_144x144.png", "type": "video.other", "lang": "en", "author": null, "publishedAt": null, "themeColor": "rgba(255, 255, 255, 0.98)", "video": "https://www.youtube.com/embed/jNQXAC9IVRw"}}, {"name": "Wikipedia", "link": "https://en.wikipedia.org/wiki/Philippines", "ms": 1503, "data": {"url": "https://en.wikipedia.org/wiki/Philippines", "title": "Philippines - Wikipedia", "description": "The Philippines, officially the Republic of the Philippines, is an archipelagic country in Southeast Asia. Located in the western Pacific Ocean, it consists of about 7,641 islands, with a total area of about 300,000 square kilometers. The islands are broadly categorized into three main geographical…", "siteName": "en.wikipedia.org", "image": {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Flag_of_the_Philippines.svg/1280px-Flag_of_the_Philippines.svg.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=thumbnail", "width": 1200, "height": 600}, "favicon": "https://en.wikipedia.org/static/apple-touch/wikipedia.png", "type": "website", "lang": "en", "author": null, "publishedAt": null, "themeColor": null, "video": null}}, {"name": "BBC News", "link": "https://www.bbc.com/news", "ms": 167, "data": {"url": "https://www.bbc.com/news", "title": "BBC News - Breaking news, video and the latest top stories from the U.S. and around the world", "description": "Visit BBC News for the latest news, breaking news, video, audio and analysis. BBC News provides trusted World, U.S. and U.K. news as well as local and regional perspectives. Also entertainment, climate, business, science, technology and health news.", "siteName": "bbc.com", "image": {"url": "https://ichef.bbci.co.uk/images/ic/raw/p0pk35zn.jpg", "width": 1024, "height": 576}, "favicon": "https://static.files.bbci.co.uk/bbcdotcom/web/20261214-134836-85fa41079a-web-3.33.0-1/apple-touch-icon.png", "type": "website", "lang": "en-GB", "author": null, "publishedAt": null, "themeColor": "#ffffff", "video": null}}, {"name": "Next.js", "link": "nextjs.org", "ms": 188, "data": {"url": "https://nextjs.org/", "title": "Next.js by Vercel - The React Framework", "description": "Next.js by Vercel is the full-stack React framework for the web.", "siteName": "nextjs.org", "image": {"url": "https://h8dxkfmaphn8o0p3.public.blob.vercel-storage.com/nextjs/twitter-card.png"}, "favicon": "https://nextjs.org/favicon.ico?favicon.38folom4sz_yx.ico", "type": "website", "lang": "en", "author": null, "publishedAt": null, "themeColor": null, "video": null}}, {"name": "Rappler", "link": "https://www.rappler.com", "ms": 216, "data": {"url": "https://www.rappler.com/", "title": "RAPPLER | Philippine & World News | Investigative Journalism | Data | Civic Engagement | Public Interest", "description": "Rappler is the Philippines' leading digital media company that's driven by uncompromising journalism, enabled by technology, and enriched by communities of action.", "siteName": "RAPPLER", "image": {"url": "https://www.rappler.com/tachyon/2023/03/Rappler-logo-1080.png", "width": 1080, "height": 1080}, "favicon": "https://www.rappler.com/tachyon/2022/11/cropped-Piano-Small.png", "type": "website", "lang": "en-US", "author": null, "publishedAt": "2021-09-08T04:28:28+00:00", "themeColor": null, "video": null}}, {"name": "MDN", "link": "https://developer.mozilla.org/en-US/docs/Web/JavaScript", "ms": 47, "data": {"url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript", "title": "JavaScript | MDN", "description": "JavaScript (JS) is a lightweight interpreted (or just-in-time compiled) programming language with first-class functions. While it is most well-known as the scripting language for Web pages, many non-browser environments also use it, such as Node.js, Apache CouchDB and Adobe Acrobat. JavaScript is a prototype-based, garbage-collected, dynamic language, supporting multiple paradigms such as imperative, functional, and object-oriented.", "siteName": "MDN Web Docs", "image": {"url": "https://developer.mozilla.org/mdn-social-image.46ac2375.png", "width": 1024, "height": 1024, "alt": "The MDN logo"}, "favicon": "https://developer.mozilla.org/apple-touch-icon.png", "type": null, "lang": "en-US", "author": "MozDevNet", "publishedAt": null, "themeColor": null, "video": null}}];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+$("copyEndpoint").addEventListener("click", async (e) => {
+  await navigator.clipboard?.writeText("npm install silip-preview");
+  e.target.textContent = "Copied";
+  setTimeout(() => (e.target.textContent = "Copy"), 1400);
+});
+
+const api = "https://your-app.example/api/preview";
+const samples = {
+  node: `<span class="c">// npm install silip-preview</span>
+import { preview } from "silip-preview";
+
+const card = await preview("github.com");
+card.title;        <span class="c">// the page's title</span>
+card.image?.url;   <span class="c">// the share image</span>
+card.favicon;      <span class="c">// the site's icon</span>`,
+  js: `<span class="c">// after deploying your own copy (see the README)</span>
+const res = await fetch("${api}?url=" + encodeURIComponent(link));
+const card = await res.json();`,
+  curl: `curl "${api}?url=github.com"`,
+  py: `import requests
+
+card = requests.get("${api}", params={"url": link}).json()
+print(card["title"], card["image"])`,
+  php: `$card = json_decode(file_get_contents(
+  "${api}?url=" . urlencode($link)
+), true);
+
+echo $card["title"];`,
+};
+function showSample(lang) {
+  $("sample").innerHTML = samples[lang];
+  for (const b of $("langTabs").children) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+}
+$("langTabs").addEventListener("click", (e) => e.target.dataset?.lang && showSample(e.target.dataset.lang));
+showSample("node");
+
+let view = "card";
+let current = 0;
+
+function render() {
+  const { data, ms, link } = SAMPLES[current];
+  const head = `<div class="status"><span class="mono">${esc(link)} · ${ms} ms</span><span class="tabs"><button type="button" data-v="card" aria-pressed="${view === "card"}">Card</button><button type="button" data-v="json" aria-pressed="${view === "json"}">JSON</button></span></div>`;
+  if (view === "json") {
+    const json = esc(JSON.stringify(data, null, 2)).replace(/^(\s*)(&quot;[^&]+&quot;):/gm, '$1<span class="k">$2</span>:');
+    $("result").innerHTML = head + `<pre class="json"><code>${json}</code></pre>`;
+  } else {
+    const pic = data.image ? `<img class="pic" src="${esc(data.image.url)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : "";
+    const icon = data.favicon ? `<img src="${esc(data.favicon)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    $("result").innerHTML = head + `<a class="card" href="${esc(data.url)}" target="_blank" rel="noopener noreferrer">${pic}<div class="txt"><div class="site">${icon}<span>${esc(data.siteName ?? "")}</span></div><h3>${esc(data.title ?? data.url)}</h3>${data.description ? `<p>${esc(data.description)}</p>` : ""}</div></a>`;
+  }
+  for (const [i, b] of [...$("links").children].entries()) b.setAttribute("aria-pressed", String(i === current));
+}
+
+$("links").innerHTML = SAMPLES.map((x, i) => `<button type="button" data-i="${i}">${esc(x.name)}</button>`).join("");
+$("links").addEventListener("click", (e) => {
+  const i = e.target.dataset?.i;
+  if (i !== undefined) { current = +i; render(); }
+});
+$("result").addEventListener("click", (e) => {
+  const v = e.target.dataset?.v;
+  if (v) { view = v; render(); }
+});
+render();
+</script>
+</body>
+</html>
