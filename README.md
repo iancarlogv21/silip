@@ -1,8 +1,8 @@
 # silip
 
-[![npm](https://img.shields.io/npm/v/silip-preview?color=18181b)](https://www.npmjs.com/package/silip-preview)
-[![license](https://img.shields.io/badge/license-MIT-18181b)](LICENSE)
-[![dependencies](https://img.shields.io/badge/dependencies-0-18181b)](package.json)
+[![npm](https://img.shields.io/npm/v/silip-preview)](https://www.npmjs.com/package/silip-preview) [![license](https://img.shields.io/npm/l/silip-preview)](LICENSE) [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
+
+**[See it on real links →](https://iancarlogv21.github.io/silip/)**
 
 **Free link previews for your app.** Give it a link and get back its title, description, image, favicon and site name, ready to show as a card in a chat, feed, comment or bookmark list.
 
