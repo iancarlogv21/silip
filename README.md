@@ -1,0 +1,163 @@
+# silip
+
+[![npm](https://img.shields.io/npm/v/silip?color=18181b)](https://www.npmjs.com/package/silip)
+[![license](https://img.shields.io/badge/license-MIT-18181b)](LICENSE)
+[![dependencies](https://img.shields.io/badge/dependencies-0-18181b)](package.json)
+
+**A free link preview API.** Send a link and get back its title, description, image, favicon and site name as JSON, ready to show as a card in a chat, feed, comment or bookmark list.
+
+No API key, no sign-up, and it works from any language. You can also run it yourself as an npm package.
+
+**[Try it in your browser →](https://silip-ochre.vercel.app)**
+
+```
+GET https://silip-ochre.vercel.app/api/preview?url=github.com
+```
+
+```json
+{
+  "url": "https://github.com/",
+  "title": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub",
+  "description": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.",
+  "siteName": "GitHub",
+  "image": { "url": "https://images.ctfassets.net/8aevphvgewt8/76epZKB2wF998m4e4bLLXn/c505f20b00ec70b88b1be5aec42c4be4/OG_image.jpg" },
+  "favicon": "https://github.githubassets.com/favicons/favicon.png",
+  "type": "object",
+  "lang": "en",
+  "author": null,
+  "publishedAt": null,
+  "themeColor": "#1e2327",
+  "video": null
+}
+```
+
+## Where to use it
+
+| Kind of app | What it does there |
+| --- | --- |
+| Chat and messaging | Shows a card under any link someone sends |
+| Social feeds and comments | Turns pasted links into rich posts |
+| Bookmark and read-later apps | Saves the title, picture and icon of each link |
+| Blogs and docs | Adds link cards to articles without copying details by hand |
+| Admin panels and CMSs | Fills in the title and image when an editor pastes a link |
+| Newsletters | Builds link previews for each story in an issue |
+
+## Use the hosted API
+
+One request, no key. It allows calls from any website, so you can call it straight from the browser.
+
+**JavaScript** (browser, Node, Deno, Bun)
+
+```js
+const res = await fetch("https://silip-ochre.vercel.app/api/preview?url=" + encodeURIComponent(link));
+const card = await res.json();
+```
+
+**curl**
+
+```sh
+curl "https://silip-ochre.vercel.app/api/preview?url=github.com"
+```
+
+**Python**
+
+```python
+import requests
+
+card = requests.get("https://silip-ochre.vercel.app/api/preview", params={"url": link}).json()
+```
+
+**PHP**
+
+```php
+$card = json_decode(file_get_contents("https://silip-ochre.vercel.app/api/preview?url=" . urlencode($link)), true);
+```
+
+### Limits
+
+- 60 links a minute for each visitor. Every answer has `x-ratelimit-limit`, `x-ratelimit-remaining` and `x-ratelimit-reset` headers.
+- Answers are cached for a day, so asking again for the same link is fast.
+- For heavy use, run your own copy (below). It is free on Vercel's hobby plan.
+
+### Errors
+
+A link that can't be read returns an error code and a plain message:
+
+```json
+{ "error": { "code": "blocked", "message": "That address is not on the public internet" } }
+```
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `missing_url` | 400 | No `?url=` was given |
+| `invalid_url` | 400 | Not a valid http or https link |
+| `blocked` | 400 | A private or local address |
+| `http_error` | 502 | The site answered with an error, such as 404 |
+| `unreachable` | 502 | The site could not be reached |
+| `too_many_redirects` | 502 | The link redirects more than 5 times |
+| `timeout` | 504 | The site took more than 8 seconds |
+| `rate_limited` | 429 | Over 60 links in a minute |
+
+## What you get back
+
+Every field is always there. Anything a page doesn't have is `null`.
+
+| Field | What it is |
+| --- | --- |
+| `url` | The page's real link, after redirects |
+| `title` | From `og:title`, then `twitter:title`, `<title>` and JSON-LD |
+| `description` | From the share tags or `<meta name="description">`, or the first real paragraph |
+| `siteName` | From `og:site_name` or the app name, or else the domain |
+| `image` | `{ url, width?, height?, alt? }` from `og:image`, `twitter:image` or JSON-LD |
+| `favicon` | The sharpest icon up to 256px, or `/favicon.ico` |
+| `type` | `og:type`, or `image`, `video`, `audio`, `pdf` and `file` for links to files |
+| `lang` | The page's language, such as `en` or `fil-PH` |
+| `author`, `publishedAt` | For articles and posts |
+| `themeColor` | The site's brand color |
+| `video` | The page's video link, from `og:video` |
+
+## Run it yourself
+
+Install it from npm and call it on your server (Node 18 or newer):
+
+```sh
+npm install silip
+```
+
+```js
+import { preview } from "silip";
+
+const card = await preview("github.com");
+```
+
+To host your own API, fork this repository and import it on [Vercel](https://vercel.com/new). The endpoint is `api/preview.ts` and the demo page is `public/index.html`.
+
+### Options
+
+```js
+await preview(link, {
+  timeout: 8000,       // milliseconds for the whole request
+  maxBytes: 1500000,   // stop reading a page after this many bytes
+  maxRedirects: 5,
+  userAgent: "MyApp/1.0",
+});
+```
+
+Other exports: `extract(html, url)` reads a page you already have, `checkUrl(link)` checks a link without fetching it, and `isPrivateIp(ip)` tells whether an address is private.
+
+## Safety
+
+A preview service fetches links that strangers send it, so silip refuses to visit anything that isn't on the public internet:
+
+- Only `http` and `https`, on ports 80 and 443, with no usernames or passwords in the link.
+- Every address is checked when it is looked up, at every redirect. Local networks, `localhost`, cloud metadata (`169.254.169.254`) and IPv6 private ranges are blocked, including IPv4 addresses written inside IPv6.
+- It reads at most 1.5 MB of a page, gives up after 8 seconds, and never downloads images or files it links to.
+
+## Good to know
+
+- Some sites block every automated visitor (Stack Overflow, npm and some shops, for example). Those links return `http_error`.
+- silip reads the page's HTML only and does not run its JavaScript, so a site that builds everything in the browser may return little.
+
+## License
+
+MIT
