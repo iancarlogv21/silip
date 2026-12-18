@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>silip: free link preview API</title>
+<meta name="description" content="A free link preview API. Send a link, get back its title, description, image, favicon and site name as JSON. No API key, works from any language.">
+<meta property="og:title" content="silip: free link preview API">
+<meta property="og:description" content="Send a link, get back its title, description, image, favicon and site name. No API key, works from any language.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#18181b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cpath d='M6 16s3.6-6 10-6 10 6 10 6-3.6 6-10 6S6 16 6 16z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdfdfd; --fg: #18181b; --t2: #52525b; --t3: #8a8a93; --ln: #e4e4e7; --l2: #f4f4f5; --card: #fff;
+    --mark: #18181b; --mark-fg: #fff; --dot: #d4d4d8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113; --fg: #ececee; --t2: #a1a1aa; --t3: #71717a; --ln: #27272a; --l2: #1c1c1f; --card: #161618;
+      --mark: #ececee; --mark-fg: #111113; --dot: #2a2a2e;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg) radial-gradient(var(--dot) 1px, transparent 1.3px) 0 0 / 22px 22px fixed;
+    color: var(--fg); font: 400 16px/1.55 "Schibsted Grotesk", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--mark); color: var(--mark-fg); }
+  a { color: inherit; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 22px 72px; }
+  code, .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  header b { font-weight: 600; letter-spacing: -.02em; }
+  header nav { display: flex; gap: 18px; font-size: 14.5px; color: var(--t2); }
+  header nav a { text-decoration: none; transition: color .2s; }
+  header nav a:hover { color: var(--fg); }
+
+  .intro { padding: 56px 0 30px; }
+  h1 { font-size: clamp(38px, 7vw, 58px); font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+  .intro p { margin-top: 18px; max-width: 580px; font-size: 18px; color: var(--t2); }
+  .endpoint {
+    display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 9px 9px 9px 16px; max-width: 100%;
+    border: 1px solid var(--ln); border-radius: 12px; background: var(--card); font-size: 14px; width: fit-content;
+  }
+  .endpoint code { overflow-x: auto; white-space: nowrap; }
+  .endpoint code::before { content: "GET "; color: var(--t3); }
+  .copy { flex: none; border: 1px solid var(--ln); background: var(--l2); border-radius: 8px; padding: 4px 10px; font-size: 13px; transition: background .2s; }
+  .copy:hover { background: var(--ln); }
+
+  .box { border: 1px solid var(--ln); border-radius: 18px; background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / .03), 0 12px 32px -18px rgb(0 0 0 / .14); overflow: hidden; }
+  form { display: flex; align-items: flex-end; gap: 12px; padding: 22px; }
+  form div { flex: 1; min-width: 0; }
+  form label { display: block; font-size: 13.5px; color: var(--t3); margin-bottom: 6px; }
+  input {
+    width: 100%; border: 0; outline: 0; background: transparent; color: var(--fg);
+    font: 400 24px/1.3 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -.01em;
+  }
+  input::placeholder { color: var(--t3); }
+  form button { flex: none; border: 0; background: var(--fg); color: var(--bg); border-radius: 10px; padding: 9px 18px; font-size: 15px; font-weight: 500; }
+  form button:disabled { opacity: .5; cursor: default; }
+
+  .result { border-top: 1px solid var(--ln); padding: 22px; min-height: 150px; }
+  .empty { color: var(--t3); }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 13.5px; color: var(--t3); }
+  .tabs { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--l2); }
+  .tabs button { border: 0; background: none; border-radius: 7px; padding: 3px 11px; font-size: 13px; color: var(--t3); }
+  .tabs button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+  .card { display: block; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; text-decoration: none; transition: border-color .2s; }
+  .card:hover { border-color: var(--t3); }
+  .card .pic { aspect-ratio: 1.91; background: var(--l2) center / cover no-repeat; border-bottom: 1px solid var(--ln); }
+  .card .txt { padding: 14px 16px 16px; }
+  .card .site { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--t3); }
+  .card .site img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
+  .card h3 { margin-top: 6px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; }
+  .card p { margin-top: 4px; font-size: 14.5px; color: var(--t2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .json { margin: 0; padding: 16px 18px; border-radius: 12px; background: var(--l2); overflow-x: auto; font-size: 13px; line-height: 1.65; }
+  .json .k { color: var(--t3); }
+  .err { display: flex; align-items: baseline; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .err i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--fg); transform: translateY(-1px); }
+  .err + p { margin-top: 4px; color: var(--t2); }
+
+  .examples { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .examples small { font-size: 13.5px; color: var(--t3); margin-right: 2px; }
+  .examples button { border: 1px solid var(--ln); background: var(--card); border-radius: 99px; padding: 5px 12px; font-size: 13.5px; color: var(--t2); transition: border-color .2s, color .2s; }
+  .examples button:hover { border-color: var(--t3); color: var(--fg); }
+
+  section { margin-top: 64px; }
+  h2 { font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
+  .lead { margin-top: 6px; color: var(--t2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 18px; }
+  .grid div { border: 1px solid var(--ln); border-radius: 14px; background: var(--card); padding: 14px 16px; }
+  .grid b { font-size: 15px; font-weight: 600; }
+  .grid p { margin-top: 4px; font-size: 13.5px; color: var(--t3); }
+  .langs { margin-top: 18px; }
+  .langs .tabs { margin-bottom: -6px; }
+  pre { margin-top: 18px; padding: 18px 20px; border-radius: 14px; background: var(--l2); border: 1px solid var(--ln); overflow-x: auto; font-size: 13.5px; line-height: 1.7; }
+  pre .c { color: var(--t3); }
+  table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--ln); vertical-align: top; }
+  th { font-weight: 500; color: var(--t3); font-size: 13.5px; }
+  td:first-child { white-space: nowrap; }
+  td code { font-size: 13.5px; }
+  td:last-child { color: var(--t2); }
+  .note { margin-top: 14px; font-size: 14px; color: var(--t3); }
+
+  footer { margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--ln); display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--t3); }
+  footer a { text-decoration: none; color: var(--t2); }
+  footer a:hover { color: var(--fg); }
+
+  @media (max-width: 560px) {
+    .intro { padding-top: 32px; }
+    .intro p { font-size: 16.5px; }
+    input { font-size: 20px; }
+    form { flex-direction: column; align-items: stretch; }
+    form button { padding: 10px; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <b>silip</b>
+    <nav>
+      <a href="#docs">Docs</a>
+      <a href="https://github.com/iancarlogv21/silip">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="intro">
+    <h1>Turn any link into a preview card.</h1>
+    <p>A free link preview API. Send a link and get back its title, description, image, favicon and site name, ready to show as a card in a chat, feed or bookmark list. No API key, no sign-up, and it works from any language.</p>
+    <div class="endpoint"><code id="endpoint">/api/preview?url=github.com</code><button class="copy" type="button" id="copyEndpoint">Copy</button></div>
+  </div>
+
+  <div class="box">
+    <form id="form">
+      <div>
+        <label for="url">Link</label>
+        <input type="text" id="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste any link">
+      </div>
+      <button type="submit" id="go">Preview</button>
+    </form>
+    <div class="result" id="result" aria-live="polite"><p class="empty">The card and the JSON behind it show up here.</p></div>
+  </div>
+
+  <div class="examples" id="examples">
+    <small>Try:</small>
+    <button type="button">github.com</button>
+    <button type="button">https://www.youtube.com/watch?v=jNQXAC9IVRw</button>
+    <button type="button">https://en.wikipedia.org/wiki/Philippines</button>
+    <button type="button">nextjs.org</button>
+    <button type="button">https://www.bbc.com/news</button>
+  </div>
+
+  <section id="docs">
+    <h2>Use it from anywhere</h2>
+    <p class="lead">One request, no key. It allows calls from any website, so the browser can call it directly.</p>
+    <div class="langs">
+      <div class="tabs" id="langTabs">
+        <button type="button" aria-pressed="true" data-lang="js">JavaScript</button>
+        <button type="button" aria-pressed="false" data-lang="curl">curl</button>
+        <button type="button" aria-pressed="false" data-lang="py">Python</button>
+        <button type="button" aria-pressed="false" data-lang="php">PHP</button>
+        <button type="button" aria-pressed="false" data-lang="node">Self-host</button>
+      </div>
+      <pre><code id="sample"></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you get back</h2>
+    <p class="lead">Every field is always there. Anything a page doesn't have is <code>null</code>.</p>
+    <table>
+      <thead><tr><th>Field</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><code>title</code></td><td>The page's title, from its share tags first</td></tr>
+        <tr><td><code>description</code></td><td>Its summary, or its first real paragraph when it has none</td></tr>
+        <tr><td><code>image</code></td><td>The share image as <code>{ url, width, height, alt }</code></td></tr>
+        <tr><td><code>favicon</code></td><td>The sharpest icon the site offers</td></tr>
+        <tr><td><code>siteName</code></td><td>The site's name, or its domain</td></tr>
+        <tr><td><code>url</code></td><td>The page's real link, after redirects</td></tr>
+        <tr><td><code>type</code></td><td><code>website</code>, <code>article</code>, <code>video</code>, <code>image</code>, <code>pdf</code> and so on</td></tr>
+        <tr><td><code>author</code>, <code>publishedAt</code></td><td>For articles and posts</td></tr>
+        <tr><td><code>lang</code>, <code>themeColor</code>, <code>video</code></td><td>The page's language, brand color and video link</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Built to be safe to call</h2>
+    <div class="grid">
+      <div><b>No private addresses</b><p>Refuses local networks and cloud metadata at every redirect</p></div>
+      <div><b>Fast</b><p>Reads only the top of each page, and caches answers for a day</p></div>
+      <div><b>Any language</b><p>Decodes old character sets and zipped pages</p></div>
+      <div><b>Fair use</b><p>60 links a minute for each visitor, with limit headers</p></div>
+      <div><b>Clear errors</b><p>A code and a plain message when a link can't be read</p></div>
+      <div><b>Open source</b><p>MIT license, no dependencies, and you can run your own copy</p></div>
+    </div>
+    <p class="note">Some sites block every automated visitor, so they can't be previewed. Their answer comes back as an error.</p>
+  </section>
+
+  <footer>
+    <span>MIT license, no dependencies</span>
+    <a href="https://github.com/iancarlogv21/silip#readme">Docs</a>
+    <a href="https://github.com/iancarlogv21/silip/issues">Report a problem</a>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const api = location.origin + "/api/preview";
+
+$("endpoint").textContent = api + "?url=github.com";
+$("copyEndpoint").addEventListener("click", async (e) => {
+  await navigator.clipboard?.writeText(api + "?url=github.com");
+  e.target.textContent = "Copied";
+  setTimeout(() => (e.target.textContent = "Copy"), 1400);
+});
+
+const samples = {
+  js: `<span class="c">// works in the browser, Node, Deno and Bun</span>
+const res = await fetch("${api}?url=" + encodeURIComponent(link));
+const card = await res.json();
+
+card.title;        <span class="c">// the page's title</span>
+card.image?.url;   <span class="c">// the share image</span>
+card.favicon;      <span class="c">// the site's icon</span>`,
+  curl: `curl "${api}?url=github.com"`,
+  py: `import requests
+
+card = requests.get("${api}", params={"url": link}).json()
+print(card["title"], card["image"])`,
+  php: `$card = json_decode(file_get_contents(
+  "${api}?url=" . urlencode($link)
+), true);
+
+echo $card["title"];`,
+  node: `<span class="c">// npm install silip</span>
+import { preview } from "silip";
+
+const card = await preview("github.com");`,
+};
+function showSample(lang) {
+  $("sample").innerHTML = samples[lang];
+  for (const b of $("langTabs").children) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+}
+$("langTabs").addEventListener("click", (e) => e.target.dataset?.lang && showSample(e.target.dataset.lang));
+showSample("js");
+
+let view = "card";
+let last = null;
+
+function render() {
+  const r = $("result");
+  if (!last) return;
+  const { data, ms, ok } = last;
+  if (!ok) {
+    r.innerHTML = `<div class="err"><i></i>${esc(data.error?.message ?? "Could not read that link")}</div><p class="mono">${esc(data.error?.code ?? "error")}</p>`;
+    return;
+  }
+  const head = `<div class="status"><span>${ms} ms</span><span class="tabs" id="viewTabs"><button type="button" data-v="card" aria-pressed="${view === "card"}">Card</button><button type="button" data-v="json" aria-pressed="${view === "json"}">JSON</button></span></div>`;
+  if (view === "json") {
+    const json = esc(JSON.stringify(data, null, 2)).replace(/^(\s*)(&quot;[^&]+&quot;):/gm, '$1<span class="k">$2</span>:');
+    r.innerHTML = head + `<pre class="json"><code>${json}</code></pre>`;
+  } else {
+    const pic = data.image ? `<div class="pic" style="background-image:url('${esc(encodeURI(decodeURI(data.image.url)))}')"></div>` : "";
+    const icon = data.favicon ? `<img src="${esc(data.favicon)}" alt="" onerror="this.remove()">` : "";
+    r.innerHTML = head + `<a class="card" href="${esc(data.url)}" target="_blank" rel="noopener noreferrer">${pic}<div class="txt"><div class="site">${icon}<span>${esc(data.siteName ?? "")}</span></div><h3>${esc(data.title ?? data.url)}</h3>${data.description ? `<p>${esc(data.description)}</p>` : ""}</div></a>`;
+  }
+}
+$("result").addEventListener("click", (e) => {
+  const v = e.target.dataset?.v;
+  if (v) { view = v; render(); }
+});
+
+async function run(link) {
+  link = link.trim();
+  if (!link) return;
+  $("go").disabled = true;
+  $("result").innerHTML = '<p class="empty">Reading the page…</p>';
+  const t = performance.now();
+  try {
+    const res = await fetch(api + "?url=" + encodeURIComponent(link));
+    last = { data: await res.json(), ms: Math.round(performance.now() - t), ok: res.ok };
+  } catch {
+    last = { data: { error: { code: "network", message: "Could not reach the API" } }, ok: false };
+  }
+  $("go").disabled = false;
+  render();
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); run($("url").value); });
+$("examples").addEventListener("click", (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  $("url").value = e.target.textContent;
+  run(e.target.textContent);
+});
+</script>
+</body>
+</html>
