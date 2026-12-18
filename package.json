@@ -1,6 +1,6 @@
 {
   "name": "silip-preview",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Free link previews: give it a link, get back the title, description, image, favicon and site name. Use it in Node or deploy it as your own preview API. No API key, no dependencies.",
   "keywords": [
     "link-preview",

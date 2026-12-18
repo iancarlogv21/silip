@@ -155,13 +155,16 @@ export async function safeFetch(input: string | URL, opts: FetchOptions = {}, ac
       const chunks: Buffer[] = [];
       let size = 0;
       const stream = decode(res);
+      let timedOut = false;
+      req.once("timeout", () => (timedOut = true));
       const timer = setTimeout(() => {
         req.destroy();
         reject(new SilipError("timeout", "The site took too long to answer"));
       }, Math.max(1, deadline - Date.now()));
       const done = () => {
         clearTimeout(timer);
-        resolve(Buffer.concat(chunks));
+        if (timedOut) reject(new SilipError("timeout", "The site took too long to answer"));
+        else resolve(Buffer.concat(chunks));
       };
       stream.on("data", (c: Buffer) => {
         chunks.push(c);
@@ -174,7 +177,7 @@ export async function safeFetch(input: string | URL, opts: FetchOptions = {}, ac
       stream.on("end", done);
       stream.on("error", (e) => {
         clearTimeout(timer);
-        if (size > 0) done();
+        if (size > 0 || timedOut) done();
         else reject(e instanceof SilipError ? e : new SilipError("unreachable", "Could not read that page"));
       });
     });
