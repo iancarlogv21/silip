@@ -4,14 +4,14 @@
 [![license](https://img.shields.io/badge/license-MIT-18181b)](LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-0-18181b)](package.json)
 
-**A free link preview API.** Send a link and get back its title, description, image, favicon and site name as JSON, ready to show as a card in a chat, feed, comment or bookmark list.
+**Free link previews for your app.** Give it a link and get back its title, description, image, favicon and site name, ready to show as a card in a chat, feed, comment or bookmark list.
 
-No API key, no sign-up, and it works from any language. You can also run it yourself as an npm package.
+It does what paid link preview services do, on your own server: no API key, no monthly bill and no dependencies. Use it as a Node package, or deploy it as your own preview API in a few minutes.
 
-**[Try it in your browser →](https://silip-ochre.vercel.app)**
+```js
+import { preview } from "silip";
 
-```
-GET https://silip-ochre.vercel.app/api/preview?url=github.com
+const card = await preview("github.com");
 ```
 
 ```json
@@ -42,21 +42,44 @@ GET https://silip-ochre.vercel.app/api/preview?url=github.com
 | Admin panels and CMSs | Fills in the title and image when an editor pastes a link |
 | Newsletters | Builds link previews for each story in an issue |
 
-## Use the hosted API
+## Install
 
-One request, no key. It allows calls from any website, so you can call it straight from the browser.
+```sh
+npm install silip
+```
+
+```js
+import { preview } from "silip";
+
+const card = await preview("https://en.wikipedia.org/wiki/Philippines");
+card.title;       // "Philippines - Wikipedia"
+card.image?.url;  // the share image
+card.favicon;     // the site's icon
+```
+
+It needs Node 18 or newer, and runs on the server: browsers can't read other sites' pages, so a preview always has to be fetched by a server.
+
+## Run your own preview API
+
+This repository is also a ready API: `api/preview.ts` is the endpoint and `public/index.html` is a page to try it. Fork it and import it on [Vercel](https://vercel.com/new), or any host that runs Node functions, and you get:
+
+```
+GET https://your-app.example/api/preview?url=github.com
+```
+
+Then call it from any language:
 
 **JavaScript** (browser, Node, Deno, Bun)
 
 ```js
-const res = await fetch("https://silip-ochre.vercel.app/api/preview?url=" + encodeURIComponent(link));
+const res = await fetch("https://your-app.example/api/preview?url=" + encodeURIComponent(link));
 const card = await res.json();
 ```
 
 **curl**
 
 ```sh
-curl "https://silip-ochre.vercel.app/api/preview?url=github.com"
+curl "https://your-app.example/api/preview?url=github.com"
 ```
 
 **Python**
@@ -64,24 +87,20 @@ curl "https://silip-ochre.vercel.app/api/preview?url=github.com"
 ```python
 import requests
 
-card = requests.get("https://silip-ochre.vercel.app/api/preview", params={"url": link}).json()
+card = requests.get("https://your-app.example/api/preview", params={"url": link}).json()
 ```
 
 **PHP**
 
 ```php
-$card = json_decode(file_get_contents("https://silip-ochre.vercel.app/api/preview?url=" . urlencode($link)), true);
+$card = json_decode(file_get_contents("https://your-app.example/api/preview?url=" . urlencode($link)), true);
 ```
 
-### Limits
-
-- 60 links a minute for each visitor. Every answer has `x-ratelimit-limit`, `x-ratelimit-remaining` and `x-ratelimit-reset` headers.
-- Answers are cached for a day, so asking again for the same link is fast.
-- For heavy use, run your own copy (below). It is free on Vercel's hobby plan.
+The endpoint allows calls from any website, caches each answer for a day, and lets each visitor ask for 60 links a minute. Every answer has `x-ratelimit-limit`, `x-ratelimit-remaining` and `x-ratelimit-reset` headers.
 
 ### Errors
 
-A link that can't be read returns an error code and a plain message:
+In Node, `preview()` throws a `SilipError` with a `code` and a plain `message`. The API answers with the same code:
 
 ```json
 { "error": { "code": "blocked", "message": "That address is not on the public internet" } }
@@ -116,23 +135,7 @@ Every field is always there. Anything a page doesn't have is `null`.
 | `themeColor` | The site's brand color |
 | `video` | The page's video link, from `og:video` |
 
-## Run it yourself
-
-Install it from npm and call it on your server (Node 18 or newer):
-
-```sh
-npm install silip
-```
-
-```js
-import { preview } from "silip";
-
-const card = await preview("github.com");
-```
-
-To host your own API, fork this repository and import it on [Vercel](https://vercel.com/new). The endpoint is `api/preview.ts` and the demo page is `public/index.html`.
-
-### Options
+## Options
 
 ```js
 await preview(link, {
